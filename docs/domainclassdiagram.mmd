@@ -1,0 +1,305 @@
+classDiagram
+direction TB
+
+%% =========================
+%% A. ACCOUNTS & WALLET
+%% =========================
+
+class Customer {
+  +String customerId
+  +String name
+  +String phoneNumber
+  +String email
+  +DateTime registrationDate
+}
+
+class Agent {
+  +String agentId
+  +String name
+  +String phoneNumber
+  +String terminalId
+  +String status
+}
+
+class Account {
+  +String accountId
+  +String verificationLevel
+  +String status
+  +DateTime blockedUntil
+  +Decimal dailyPaymentLimit
+}
+
+class Wallet {
+  +String walletId
+  +String currency
+  +String status
+  +Decimal availableBalance
+  +Decimal heldBalance
+}
+
+class LedgerEntry {
+  +String entryId
+  +Decimal amount
+  +String entryType
+  +String description
+  +DateTime createdAt
+  +String reference
+}
+
+class WalletHold {
+  +String holdId
+  +Decimal amount
+  +String status
+  +DateTime createdAt
+  +DateTime releasedAt
+}
+
+class TopUp {
+  +String topUpId
+  +Decimal amount
+  +String paymentMethod
+  +String status
+  +DateTime createdAt
+}
+
+%% =========================
+%% B. BILLER CATALOG
+%% =========================
+
+class Biller {
+  +String billerId
+  +String name
+  +String type
+  +String status
+}
+
+class BillerService {
+  +String serviceId
+  +String name
+  +Decimal minAmount
+  +Decimal maxAmount
+  +String status
+}
+
+class InputField {
+  +String fieldId
+  +String fieldName
+  +String dataType
+  +Boolean isRequired
+  +String validationRule
+}
+
+%% =========================
+%% C. PAYMENT PROCESSING
+%% =========================
+
+class Payment {
+  +String paymentId
+  +String reference
+  +Decimal amount
+  +Decimal serviceFee
+  +Decimal totalAmount
+  +String status
+  +String idempotencyKey
+  +DateTime createdAt
+  +DateTime updatedAt
+  +String failureReason
+}
+
+class BillInquiry {
+  +String inquiryId
+  +String customerInput
+  +Decimal billAmount
+  +DateTime inquiryDate
+  +String status
+}
+
+class PaymentAttempt {
+  +String attemptId
+  +Integer attemptNumber
+  +DateTime requestDate
+  +DateTime responseDate
+  +String responseCode
+  +String responseMessage
+}
+
+class BillerCallback {
+  +String callbackId
+  +String externalReference
+  +String eventType
+  +DateTime receivedAt
+  +Boolean processed
+}
+
+%% =========================
+%% D. FEES & COMMISSIONS
+%% =========================
+
+class FeeRule {
+  +String feeRuleId
+  +String feeType
+  +String calculationType
+  +Decimal value
+  +Decimal minimumFee
+  +DateTime effectiveFrom
+  +DateTime effectiveTo
+}
+
+class Promotion {
+  +String promotionId
+  +DateTime startDate
+  +DateTime endDate
+  +String discountType
+  +Decimal discountValue
+  +String status
+}
+
+class Commission {
+  +String commissionId
+  +Decimal amount
+  +Decimal percentage
+  +String status
+  +DateTime createdAt
+}
+
+%% =========================
+%% E. NOTIFICATIONS
+%% =========================
+
+class Notification {
+  +String notificationId
+  +String message
+  +String channel
+  +String status
+  +DateTime createdAt
+  +DateTime sentAt
+  +Integer retryCount
+}
+
+class NotificationTemplate {
+  +String templateId
+  +String name
+  +String channel
+  +String content
+}
+
+%% =========================
+%% F. RECONCILIATION & AUDIT
+%% =========================
+
+class SettlementFile {
+  +String fileId
+  +String billerId
+  +Date fileDate
+  +DateTime receivedAt
+  +String fileName
+}
+
+class ReconciliationReport {
+  +String reportId
+  +Date reportDate
+  +String status
+  +Integer totalRecords
+  +Integer matchedRecords
+  +Integer differenceCount
+}
+
+class ReconciliationDifference {
+  +String differenceId
+  +String externalReference
+  +String differenceType
+  +String description
+  +String status
+}
+
+class AuditLog {
+  +String auditId
+  +String actorId
+  +String action
+  +String entityType
+  +String entityId
+  +DateTime timestamp
+  +String reason
+}
+
+%% =========================
+%% G. ADMINISTRATION & SUPPORT
+%% =========================
+
+class Admin {
+  +String adminId
+  +String name
+  +String email
+}
+
+class SupportEmployee {
+  +String employeeId
+  +String name
+  +String email
+}
+
+class RefundRequest {
+  +String refundRequestId
+  +String reason
+  +String status
+  +DateTime requestedAt
+  +DateTime approvedAt
+}
+
+%% =========================
+%% RELATIONSHIPS
+%% =========================
+
+%% Accounts & Wallet
+Customer "1" -- "1" Account : owns
+Agent "1" -- "1" Account : owns
+Account "1" -- "1" Wallet : has
+Wallet "1" -- "0..*" LedgerEntry : contains
+Wallet "1" -- "0..*" WalletHold : has
+Wallet "1" -- "0..*" TopUp : receives
+
+%% Customer & Agent Payments
+Customer "1" -- "0..*" Payment : makes
+Agent "1" -- "0..*" Payment : processes
+
+%% Biller Catalog
+Biller "1" -- "1..*" BillerService : offers
+BillerService "1" -- "0..*" InputField : requires
+
+%% Bill Inquiry
+Customer "1" -- "0..*" BillInquiry : requests
+BillerService "1" -- "0..*" BillInquiry : is queried in
+BillInquiry "1" -- "0..1" Payment : results in
+
+%% Payment Processing
+Payment "1" -- "0..*" PaymentAttempt : has
+Payment "1" -- "0..*" BillerCallback : receives
+BillerService "1" -- "0..*" Payment : is used by
+Payment "1" -- "0..1" WalletHold : creates
+Payment "1" -- "1..*" LedgerEntry : generates
+
+%% Fees & Commissions
+BillerService "1" -- "0..*" FeeRule : has
+FeeRule "1" -- "0..*" Promotion : has
+Payment "1" -- "0..1" Commission : generates
+Agent "1" -- "0..*" Commission : earns
+
+%% Notifications
+Payment "1" -- "0..*" Notification : generates
+NotificationTemplate "0..1" -- "0..*" Notification : is used by
+
+%% Reconciliation & Audit
+Biller "1" -- "0..*" SettlementFile : provides
+SettlementFile "1" -- "0..1" ReconciliationReport : produces
+ReconciliationReport "1" -- "0..*" ReconciliationDifference : contains
+Admin "1" -- "0..*" AuditLog : performs
+SupportEmployee "1" -- "0..*" AuditLog : performs
+
+%% Refunds & Support
+Payment "1" -- "0..*" RefundRequest : has
+SupportEmployee "1" -- "0..*" RefundRequest : reviews
+SupportEmployee "0..*" -- "0..*" Account : blocks or unblocks
+
+%% Administration
+Admin "1" -- "0..*" Biller : manages
+Admin "1" -- "0..*" FeeRule : manages
