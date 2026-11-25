@@ -1,3 +1,9 @@
+# PayLink – Use Case Diagram
+
+![PayLink Use Case Diagram](use-case-diagram.svg)
+
+**PlantUML source**
+
 ```plantuml
 @startuml
 title PayLink - Use Case Diagram
