@@ -64,9 +64,46 @@ The following functional requirements are taken from Section 3.2 of the project 
 | FR-27 | A customer can request a refund of a completed payment; support approves it. | Could |
 | FR-28 | An admin can view daily totals: payments, fees earned, commissions paid, failures per biller. | Could |
 
-## Non-Functional Requirements
 
-This section contains the non-functional requirements related to security, performance, reliability, scalability, and maintainability.
+### Non-Functional Requirements
+
+This section defines the non-functional requirements of the PayLink system, describing its expected quality attributes and priorities.
+
+**NFR-01 – Correctness**
+
+The system **must** never charge a customer twice for the same payment or allow their wallet balance to become negative.
+
+**Priority:** Must
+
+**NFR-02 – Performance**
+
+PayLink **should** handle 100 payment requests every second continuously for one minute when tested against mock billers.
+
+**Priority:** Should
+
+**NFR-03 – Resilience**
+
+If a biller becomes unavailable, customers **should** still be able to pay their other bills through the other available billers.
+
+**Priority:** Should
+
+**NFR-04 – Modifiability**
+
+The system **should** be designed so that adding a new biller doesn't require modifying existing modules such as Payment Processing or Accounts and Wallet.
+
+**Priority:** Should
+
+**NFR-05 – Auditability**
+
+Every time money moves in the system, there **must** be a record explaining who performed the action, when it happened, and why.
+
+**Priority:** Must
+
+**NFR-06 – Testability**
+
+The system's business logic **should** be sufficiently testable, with at least 70% of its executable lines covered by automated tests.
+
+**Priority:** Should
 
 ## Requirements Priorities
 
