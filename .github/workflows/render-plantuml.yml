@@ -24,7 +24,7 @@ jobs:
 
       - name: Render SVG
         run: |
-          docker run --rm -v "${PWD}:/work" plantuml/plantuml -tsvg /work/docs/design/.use-case-diagram.puml
+          docker run --rm --user 0:0 -v "${PWD}:/work" plantuml/plantuml -tsvg /work/docs/design/.use-case-diagram.puml
           mv docs/design/.use-case-diagram.svg docs/design/use-case-diagram.svg
           rm docs/design/.use-case-diagram.puml
 
