@@ -31,7 +31,38 @@ The scope covers wallets, the biller catalog, payment processing, biller integra
 
 ## Functional Requirements
 
-This section contains the functional requirements of the PayLink system.
+The following functional requirements are taken from Section 3.2 of the project brief.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-1 | A customer can register and has a basic verification level. | Must |
+| FR-2 | A customer can be upgraded to verified, which raises limits. | Should |
+| FR-3 | A customer can view wallet balance (available and held) and transaction history. | Must |
+| FR-4 | A customer can top up the wallet (simulated card or agent cash). | Must |
+| FR-5 | Every balance change creates a ledger entry; balances are computed from the ledger. | Must |
+| FR-6 | An admin can add, edit and disable billers and services. | Must |
+| FR-7 | A customer can see the list of billers and the input fields each requires. | Must |
+| FR-8 | A customer can run a bill inquiry and see the amount, fee and total before paying. | Must |
+| FR-9 | A customer can pay a bill from the wallet. | Must |
+| FR-10 | A repeated request with the same idempotency key returns the original result. | Must |
+| FR-11 | A payment follows the life cycle in section 2.5 and no other transitions. | Must |
+| FR-12 | Funds are held before the biller is called and released if the payment fails. | Must |
+| FR-13 | A payment that times out becomes Unknown and is re-queried by the retry rules. | Must |
+| FR-14 | The system accepts asynchronous callbacks from TopUpNet and ignores duplicates. | Must |
+| FR-15 | The system supports at least 3 billers with different formats (ElectroCo, AquaCo, TopUpNet); NetCo batch is optional. | Must |
+| FR-16 | Fees follow the rules in section 2.6, including the promotion period. | Must |
+| FR-17 | An agent can pay on behalf of a customer and earns commission. | Should |
+| FR-18 | Payments above the single-payment limit or the daily limit are rejected with a clear reason. | Must |
+| FR-19 | More than 5 payments in 60 seconds blocks the account for 10 minutes. | Should |
+| FR-20 | A support employee can search a payment by reference and see its full history. | Must |
+| FR-21 | A support employee can block and unblock an account. | Should |
+| FR-22 | A customer receives an SMS and a push message on completion and on failure. | Must |
+| FR-23 | Failed notifications are retried 3 times then marked undelivered. | Should |
+| FR-24 | An admin can edit fee and limit values without redeploying. | Should |
+| FR-25 | Every money movement and admin action is written to an audit log. | Must |
+| FR-26 | The system produces a daily reconciliation report from a settlement file. | Should |
+| FR-27 | A customer can request a refund of a completed payment; support approves it. | Could |
+| FR-28 | An admin can view daily totals: payments, fees earned, commissions paid, failures per biller. | Could |
 
 ## Non-Functional Requirements
 
