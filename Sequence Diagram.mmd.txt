@@ -1,0 +1,94 @@
+*Sequence Diagram.md*
+
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant Agent
+    participant BillerService
+    participant BillInquiry
+    participant Biller
+    participant FeeRule
+    participant Promotion
+    participant Payment
+    participant Account
+    participant Wallet
+    participant WalletHold
+    participant LedgerEntry
+    participant PaymentAttempt
+    participant Commission
+    participant Notification
+    participant NotificationTemplate
+
+    %% ---- Bill inquiry and fee ----
+    Customer->>BillerService: select service
+    BillerService-->>Customer: required InputFields (e.g. meter number)
+    Customer->>BillInquiry: request inquiry (customerInput)
+    BillInquiry->>Biller: ask for the bill
+    Biller-->>BillInquiry: billAmount
+    BillInquiry->>FeeRule: get service fee
+    FeeRule->>Promotion: is a promotion active?
+    Promotion-->>FeeRule: discount, if within start and end dates
+    FeeRule-->>BillInquiry: serviceFee
+    BillInquiry-->>Customer: amount, fee and total
+
+    %% ---- Payment request ----
+    Customer->>Payment: pay (idempotencyKey)
+    opt payment made at an agent terminal
+        Agent->>Payment: pay on behalf of customer
+    end
+
+    alt idempotencyKey already used
+        Payment-->>Customer: return the original result
+    else new request
+        Note over Payment: status = Initiated
+
+        %% ---- Checks ----
+        Payment->>Account: check verificationLevel, dailyPaymentLimit and blockedUntil
+        Account-->>Payment: result
+        Payment->>Wallet: check availableBalance covers totalAmount
+        Wallet-->>Payment: result
+
+        alt a check fails or funds are insufficient
+            Note over Payment: status = Rejected
+            Payment-->>Customer: rejected, with reason (failureReason)
+        else checks pass
+            %% ---- Hold ----
+            Payment->>WalletHold: create hold (totalAmount)
+            Payment->>Wallet: move amount from availableBalance to heldBalance
+            Payment->>LedgerEntry: record the hold
+            Note over Payment: status = FundsHeld
+
+            %% ---- Call the biller ----
+            Payment->>PaymentAttempt: create attempt (attemptNumber = 1)
+            Payment->>Biller: send payment with reference
+            Note over Payment: status = SentToBiller
+
+            alt biller confirms
+                Biller-->>Payment: paid
+                PaymentAttempt->>PaymentAttempt: store responseCode and responseDate
+                Note over Payment: status = Completed
+                Payment->>WalletHold: mark hold as used
+                Payment->>Wallet: reduce heldBalance (final charge)
+                Payment->>LedgerEntry: record the charge and the fee income
+                opt agent involved
+                    Payment->>Commission: create commission (40% of fee)
+                    Commission->>LedgerEntry: record credit to the agent's wallet
+                end
+                Payment->>Notification: create SMS and push (completed)
+                Notification->>NotificationTemplate: get message content
+                Payment-->>Customer: payment completed
+            else biller refuses
+                Biller-->>Payment: refused (responseCode)
+                Note over Payment: status = Failed
+                Payment->>WalletHold: release hold
+                Payment->>Wallet: move amount from heldBalance to availableBalance
+                Payment->>LedgerEntry: record the release
+                Payment->>Notification: create SMS with the reason (failed)
+                Notification->>NotificationTemplate: get message content
+                Payment-->>Customer: payment failed, with reason
+            else no answer within the timeout
+                Note over Payment: status = Unknown, money stays held
+                Payment-->>Customer: payment is being processed
+            end
+        end
+    end
