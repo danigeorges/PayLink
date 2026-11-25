@@ -1,0 +1,269 @@
+erDiagram
+    USERS {
+        uuid user_id PK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar email UK "NOT NULL"
+        varchar phone_number UK "NOT NULL"
+        varchar password_hash "NOT NULL"
+        varchar role "CUSTOMER | AGENT | SUPPORT | ADMIN"
+        varchar verification_level "BASIC | VERIFIED"
+        varchar account_status "ACTIVE | BLOCKED"
+        timestamp blocked_until "NULLABLE"
+        timestamp created_at "NOT NULL"
+    }
+
+    WALLETS {
+        uuid wallet_id PK "NOT NULL"
+        uuid user_id FK "UNIQUE, NOT NULL"
+        char currency "DEFAULT EGP"
+        varchar status "ACTIVE | FROZEN"
+        decimal available_balance "CHECK >= 0"
+        decimal held_balance "CHECK >= 0"
+        int version "Optimistic lock counter"
+        timestamp updated_at "NOT NULL"
+    }
+
+    WALLET_HOLDS {
+        uuid hold_id PK "NOT NULL"
+        uuid wallet_id FK "NOT NULL"
+        uuid payment_id FK "UNIQUE, NOT NULL"
+        decimal amount "CHECK > 0"
+        varchar status "ACTIVE | RELEASED | CAPTURED"
+        timestamp created_at "NOT NULL"
+        timestamp released_at "NULLABLE"
+    }
+
+    LEDGER_ENTRIES {
+        uuid entry_id PK "NOT NULL"
+        uuid wallet_id FK "NOT NULL"
+        uuid payment_id FK "NULLABLE"
+        varchar entry_type "TOP_UP | HOLD | HOLD_RELEASE | CHARGE | COMMISSION | REFUND"
+        varchar direction "CREDIT | DEBIT"
+        varchar balance_bucket "AVAILABLE | HELD"
+        decimal amount "CHECK > 0"
+        varchar description "NOT NULL"
+        timestamp created_at "NOT NULL"
+    }
+
+    BILLERS {
+        uuid biller_id PK "NOT NULL"
+        varchar code UK "ELECTROCO | AQUACO | TOPUPNET | NETCO"
+        varchar name "NOT NULL"
+        varchar category "ELECTRICITY | WATER | MOBILE | INTERNET"
+        varchar protocol "REST_JSON | SOAP_XML | ASYNC_REST | BATCH_CSV"
+        boolean is_active "DEFAULT TRUE"
+        timestamp created_at "NOT NULL"
+    }
+
+    BILLER_SERVICES {
+        uuid service_id PK "NOT NULL"
+        uuid biller_id FK "NOT NULL"
+        varchar service_name "NOT NULL"
+        json required_fields_schema "NOT NULL"
+        decimal min_amount "DEFAULT 5.00"
+        decimal max_amount "DEFAULT 10000.00"
+        boolean supports_inquiry "DEFAULT TRUE"
+        boolean is_active "DEFAULT TRUE"
+    }
+
+    FEE_RULES {
+        uuid rule_id PK "NOT NULL"
+        uuid biller_id FK "NOT NULL"
+        varchar rule_type "FIXED | PERCENTAGE | TIERED"
+        decimal fixed_amount "NULLABLE"
+        decimal percentage_rate "NULLABLE"
+        decimal min_fee "NULLABLE"
+        decimal tier_threshold "NULLABLE"
+        decimal above_threshold_fee "NULLABLE"
+        timestamp effective_from "NOT NULL"
+        timestamp effective_to "NULLABLE"
+        boolean is_active "DEFAULT TRUE"
+    }
+
+    PROMOTIONS {
+        uuid promotion_id PK "NOT NULL"
+        uuid biller_id FK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar discount_type "ZERO_FEE | PERCENTAGE | FIXED"
+        decimal discount_value "NOT NULL"
+        timestamp start_date "NOT NULL"
+        timestamp end_date "NOT NULL"
+        varchar status "ACTIVE | SCHEDULED | EXPIRED"
+    }
+
+    SYSTEM_CONFIGS {
+        varchar config_key PK "NOT NULL"
+        varchar config_value "NOT NULL"
+        varchar description "NOT NULL"
+        uuid updated_by FK "NULLABLE"
+        timestamp updated_at "NOT NULL"
+    }
+
+    IDEMPOTENCY_KEYS {
+        varchar idempotency_key PK "NOT NULL"
+        uuid customer_id FK "NOT NULL"
+        uuid payment_id FK "UNIQUE, NULLABLE"
+        json response_data "NULLABLE"
+        timestamp created_at "NOT NULL"
+        timestamp expires_at "NOT NULL"
+    }
+
+    PAYMENTS {
+        uuid payment_id PK "NOT NULL"
+        varchar idempotency_key FK "UNIQUE, NOT NULL"
+        uuid customer_id FK "NOT NULL"
+        uuid agent_id FK "NULLABLE"
+        uuid wallet_id FK "NOT NULL"
+        uuid service_id FK "NOT NULL"
+        varchar biller_account_ref "Meter or phone number"
+        varchar biller_tx_ref UK "NULLABLE"
+        decimal bill_amount "NOT NULL"
+        decimal service_fee "NOT NULL"
+        decimal total_amount "bill_amount + service_fee"
+        decimal agent_commission "DEFAULT 0.00"
+        varchar status "INITIATED | FUNDS_HELD | SENT_TO_BILLER | COMPLETED | FAILED | UNKNOWN | REJECTED | REFUNDED"
+        varchar failure_reason "NULLABLE"
+        int retry_count "DEFAULT 0"
+        timestamp next_retry_at "NULLABLE"
+        timestamp created_at "NOT NULL"
+        timestamp completed_at "NULLABLE"
+        timestamp updated_at "NOT NULL"
+    }
+
+    PAYMENT_ATTEMPTS {
+        uuid attempt_id PK "NOT NULL"
+        uuid payment_id FK "NOT NULL"
+        int attempt_number "1 to 3"
+        varchar status "SUCCESS | FAILED | TIMEOUT"
+        varchar error_message "NULLABLE"
+        timestamp attempted_at "NOT NULL"
+    }
+
+    BILLER_CALLBACKS {
+        uuid callback_id PK "NOT NULL"
+        uuid payment_id FK "NULLABLE"
+        varchar external_reference "NOT NULL"
+        varchar status "SUCCESS | FAILED | DUPLICATE"
+        json raw_payload "NOT NULL"
+        timestamp received_at "NOT NULL"
+    }
+
+    PAYMENT_STATE_HISTORY {
+        uuid history_id PK "NOT NULL"
+        uuid payment_id FK "NOT NULL"
+        varchar from_status "NULLABLE"
+        varchar to_status "NOT NULL"
+        varchar trigger_event "NOT NULL"
+        timestamp changed_at "NOT NULL"
+    }
+
+    REFUND_REQUESTS {
+        uuid refund_request_id PK "NOT NULL"
+        uuid payment_id FK "UNIQUE, NOT NULL"
+        uuid requested_by FK "NOT NULL"
+        uuid approved_by FK "NULLABLE"
+        text reason "NOT NULL"
+        varchar status "PENDING | APPROVED | REJECTED"
+        timestamp requested_at "NOT NULL"
+        timestamp reviewed_at "NULLABLE"
+    }
+
+    NOTIFICATION_TEMPLATES {
+        uuid template_id PK "NOT NULL"
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar channel "SMS | EMAIL | PUSH"
+        text body_template "NOT NULL"
+        boolean is_active "DEFAULT TRUE"
+    }
+
+    NOTIFICATIONS {
+        uuid notification_id PK "NOT NULL"
+        uuid user_id FK "NOT NULL"
+        uuid payment_id FK "NULLABLE"
+        uuid template_id FK "NOT NULL"
+        varchar channel "SMS | EMAIL | PUSH"
+        text message_body "NOT NULL"
+        varchar status "PENDING | DELIVERED | UNDELIVERED"
+        int retry_count "DEFAULT 0"
+        timestamp sent_at "NULLABLE"
+        timestamp created_at "NOT NULL"
+    }
+
+    AUDIT_LOGS {
+        uuid audit_id PK "NOT NULL"
+        uuid actor_id FK "NULLABLE (SYSTEM)"
+        varchar actor_type "CUSTOMER | AGENT | SUPPORT | ADMIN | SYSTEM"
+        varchar action "NOT NULL"
+        varchar entity_type "PAYMENT | WALLET | USER | FEE_RULE"
+        varchar entity_id "NOT NULL"
+        text details "NOT NULL"
+        timestamp created_at "NOT NULL"
+    }
+
+    SETTLEMENT_FILES {
+        uuid file_id PK "NOT NULL"
+        uuid biller_id FK "NOT NULL"
+        varchar file_name "NOT NULL"
+        date file_date "NOT NULL"
+        varchar status "RECEIVED | PROCESSING | PROCESSED | FAILED"
+        timestamp uploaded_at "NOT NULL"
+    }
+
+    RECONCILIATION_REPORTS {
+        uuid report_id PK "NOT NULL"
+        uuid biller_id FK "NOT NULL"
+        uuid settlement_file_id FK "UNIQUE, NOT NULL"
+        date settlement_date "NOT NULL"
+        int total_records "NOT NULL"
+        int matched_count "NOT NULL"
+        int discrepancy_count "NOT NULL"
+        timestamp created_at "NOT NULL"
+    }
+
+    RECONCILIATION_DISCREPANCIES {
+        uuid discrepancy_id PK "NOT NULL"
+        uuid report_id FK "NOT NULL"
+        uuid payment_id FK "NULLABLE"
+        varchar biller_tx_ref "NOT NULL"
+        varchar paylink_status "NULLABLE"
+        varchar biller_status "NOT NULL"
+        varchar discrepancy_type "STATE_MISMATCH | AMOUNT_MISMATCH | MISSING_IN_PAYLINK | MISSING_IN_BILLER"
+        varchar resolution_status "OPEN | RESOLVED"
+        uuid resolved_by FK "NULLABLE"
+        text resolution_notes "NULLABLE"
+    }
+
+    USERS ||--o| WALLETS : "owns"
+    WALLETS ||--o{ WALLET_HOLDS : "reserves"
+    PAYMENTS ||--o| WALLET_HOLDS : "locks funds via"
+    WALLETS ||--o{ LEDGER_ENTRIES : "records"
+    PAYMENTS ||--o{ LEDGER_ENTRIES : "generates"
+    USERS ||--o{ PAYMENTS : "initiates (customer)"
+    USERS ||--o{ PAYMENTS : "facilitates (agent)"
+    WALLETS ||--o{ PAYMENTS : "funds"
+    USERS ||--o{ IDEMPOTENCY_KEYS : "submits"
+    IDEMPOTENCY_KEYS ||--o| PAYMENTS : "deduplicates"
+    BILLERS ||--|{ BILLER_SERVICES : "exposes"
+    BILLERS ||--o{ FEE_RULES : "governed by"
+    BILLERS ||--o{ PROMOTIONS : "discounted via"
+    BILLER_SERVICES ||--o{ PAYMENTS : "targeted by"
+    PAYMENTS ||--|{ PAYMENT_ATTEMPTS : "executed via"
+    PAYMENTS ||--o{ BILLER_CALLBACKS : "updated by"
+    PAYMENTS ||--|{ PAYMENT_STATE_HISTORY : "logs transitions"
+    PAYMENTS ||--o| REFUND_REQUESTS : "disputed via"
+    USERS ||--o{ REFUND_REQUESTS : "submits / reviews"
+    NOTIFICATION_TEMPLATES ||--o{ NOTIFICATIONS : "formats"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+    PAYMENTS ||--o{ NOTIFICATIONS : "triggers"
+    USERS ||--o{ AUDIT_LOGS : "performs"
+    USERS ||--o{ SYSTEM_CONFIGS : "updates"
+    BILLERS ||--o{ SETTLEMENT_FILES : "provides"
+    SETTLEMENT_FILES ||--o| RECONCILIATION_REPORTS : "processed into"
+    BILLERS ||--o{ RECONCILIATION_REPORTS : "settled in"
+    RECONCILIATION_REPORTS ||--o{ RECONCILIATION_DISCREPANCIES : "flags"
+    PAYMENTS ||--o{ RECONCILIATION_DISCREPANCIES : "matched against"
+    USERS ||--o{ RECONCILIATION_DISCREPANCIES : "resolves"
+
+    
+    
