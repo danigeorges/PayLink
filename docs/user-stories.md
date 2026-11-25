@@ -880,12 +880,4 @@ As an Admin, I want to view daily payment statistics for each biller, so that I 
 
 ---
 
-# Product Clarification Notes
 
-The following points require confirmation with stakeholders before implementation:
-
-- FR-23 is interpreted as one initial delivery attempt plus up to three additional retries.
-- Confirm the payment-limit scope and how payment attempts are counted.
-- Confirm the commission calculation rules.
-- Confirm refund eligibility rules.
-- Confirm notification retry intervals.
