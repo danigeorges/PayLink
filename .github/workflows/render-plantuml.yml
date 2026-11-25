@@ -1,0 +1,39 @@
+name: Render PlantUML diagrams
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/design/use-case-diagram.md"
+      - ".github/workflows/render-plantuml.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract PlantUML source
+        run: |
+          awk '/^```plantuml$/ { inside=1; next } /^```$/ && inside { inside=0; exit } inside { print }' docs/design/use-case-diagram.md > docs/design/.use-case-diagram.puml
+
+      - name: Render SVG
+        run: |
+          docker run --rm -v "${PWD}:/work" plantuml/plantuml -tsvg /work/docs/design/.use-case-diagram.puml
+          mv docs/design/.use-case-diagram.svg docs/design/use-case-diagram.svg
+          rm docs/design/.use-case-diagram.puml
+
+      - name: Commit rendered diagram
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/design/use-case-diagram.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Render use case diagram preview [skip ci]"
+            git push
+          fi
