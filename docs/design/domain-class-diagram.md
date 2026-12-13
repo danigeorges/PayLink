@@ -2,7 +2,7 @@
 
 This is the conceptual domain model. It focuses on business entities, their important attributes and relationships; it intentionally does not list service methods.
 
-
+```mermaid
 classDiagram
 direction LR
 
@@ -242,16 +242,5 @@ SupportEmployee "0..1" --> "0..*" AuditLog : performs
 Payment "1" --> "0..*" RefundRequest : may have
 SupportEmployee "0..1" --> "0..*" RefundRequest : handles
 
-note for LedgerEntry "Exactly one source: Payment or TopUp. REFUND entries reference the original Payment. Ledger entries are append-only."
-note for Wallet "availableBalance is derived from the wallet ledger. REFUND entries count as credits."
-note for Payment "Payment must use a wallet belonging to its Customer. Agent wallets cannot fund payments."
-note for Commission "Commission.agent must be the same Agent who facilitated its Payment."
-note for AuditLog "Exactly one actor: Admin XOR SupportEmployee."
-note for TopUp "Every successful TopUp generates one corresponding LedgerEntry."
+```
 
-## Important modeling decisions
-
-- `Wallet.availableBalance` and `Wallet.heldBalance` are separate. A `WalletHold` represents a reservation of funds while a biller result is pending.
-- `LedgerEntry` is the financial source of truth for wallet movements. `AuditLog` is an audit trail for actions and does not replace the ledger.
-- `PaymentAttempt` stores individual communication attempts to the biller. `BillerCallback` stores asynchronous responses received from the biller.
-- `BillInquiry` represents bill validation/inquiry data; it is separate from the actual `Payment`.
