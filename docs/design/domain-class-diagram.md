@@ -2,7 +2,7 @@
 
 This is the conceptual domain model. It focuses on business entities, their important attributes and relationships; it intentionally does not list service methods.
 
-```mermaid
+
 classDiagram
 direction LR
 
@@ -201,37 +201,53 @@ class RefundRequest {
 
 Customer "1" --> "1" Account : owns
 Agent "1" --> "1" Account : owns
-Customer "1" --> "1" Wallet : has
-Agent "1" --> "1" Wallet : has
+Account "1" --> "1..*" Wallet : owns
+
 Wallet "1" --> "0..*" LedgerEntry : records
 Wallet "1" --> "0..*" WalletHold : reserves
 Wallet "1" --> "0..*" TopUp : receives
 Customer "1" --> "0..*" TopUp : initiates
+
 Biller "1" --> "1..*" BillerService : offers
 BillerService "1" --> "1..*" InputField : requires
+
 Customer "1" --> "0..*" Payment : makes
 Agent "0..1" --> "0..*" Payment : facilitates
 Wallet "1" --> "0..*" Payment : funds
 BillerService "1" --> "0..*" Payment : paid through
+
 Payment "1" --> "0..*" PaymentAttempt : has
 Payment "1" --> "0..*" BillInquiry : has
 Payment "1" --> "0..*" BillerCallback : receives
 Payment "1" --> "0..*" WalletHold : reserves
-Payment "1" --> "0..*" LedgerEntry : produces
+Payment "0..1" --> "0..*" LedgerEntry : produces
+TopUp "0..1" --> "0..1" LedgerEntry : generates on success
+
 FeeRule "0..1" --> "0..*" Payment : calculates fee
 Promotion "0..1" --> "0..*" Payment : discounts
+
 Payment "1" --> "0..1" Commission : generates
 Agent "1" --> "0..*" Commission : earns
+
 Payment "1" --> "0..*" Notification : triggers
 NotificationTemplate "1" --> "0..*" Notification : formats
+
 SettlementFile "1" --> "0..*" ReconciliationReport : included in
 ReconciliationReport "1" --> "0..*" ReconciliationDifference : contains
 Payment "0..1" --> "0..*" ReconciliationDifference : concerns
-Admin "1" --> "0..*" AuditLog : performs
-SupportEmployee "1" --> "0..*" AuditLog : performs
+
+Admin "0..1" --> "0..*" AuditLog : performs
+SupportEmployee "0..1" --> "0..*" AuditLog : performs
+
 Payment "1" --> "0..*" RefundRequest : may have
 SupportEmployee "0..1" --> "0..*" RefundRequest : handles
-```
+
+note for LedgerEntry "Exactly one source: Payment or TopUp. REFUND entries reference the original Payment. Ledger entries are append-only."
+note for Wallet "availableBalance is derived from the wallet ledger. REFUND entries count as credits."
+note for Payment "Payment must use a wallet belonging to its Customer. Agent wallets cannot fund payments."
+note for Commission "Commission.agent must be the same Agent who facilitated its Payment."
+note for AuditLog "Exactly one actor: Admin XOR SupportEmployee."
+note for TopUp "Every successful TopUp generates one corresponding LedgerEntry."
 
 ## Important modeling decisions
 
