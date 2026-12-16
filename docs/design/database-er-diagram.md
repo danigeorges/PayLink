@@ -284,6 +284,7 @@ erDiagram
     REFUND_REQUEST ||--o| LEDGER_ENTRY : generates
     ADMIN o|--o{ AUDIT_LOG : performs
     SUPPORT_EMPLOYEE o|--o{ AUDIT_LOG : performs
+```
 
 ## Database design notes
 
