@@ -43,6 +43,7 @@ erDiagram
         uuid wallet_id FK
         uuid payment_id FK
         uuid top_up_id FK
+        uuid refund_id FK
         string reference
         string entry_type
         decimal amount
@@ -77,6 +78,7 @@ erDiagram
     BILLER_SERVICE {
         uuid service_id PK
         uuid biller_id FK
+        uuid fee_rule_id FK
         string name
         string code
         decimal min_amount
@@ -108,11 +110,19 @@ erDiagram
     }
     BILL_INQUIRY {
         uuid inquiry_id PK
+        uuid customer_id FK
+        uuid service_id FK
         uuid payment_id FK
         string reference
         decimal bill_amount
         string biller_response
         datetime created_at
+    }
+    BILL_INQUIRY_INPUT {
+        uuid inquiry_input_id PK
+        uuid inquiry_id FK
+        uuid field_id FK
+        string input_value
     }
     PAYMENT_ATTEMPT {
         uuid attempt_id PK
@@ -244,13 +254,19 @@ erDiagram
     PAYMENT ||--o{ LEDGER_ENTRY : produces
     WALLET ||--o{ TOP_UP : receives
     CUSTOMER ||--o{ TOP_UP : initiates
+    TOP_UP ||--o| LEDGER_ENTRY : generates
     BILLER ||--|{ BILLER_SERVICE : offers
     BILLER_SERVICE ||--|{ INPUT_FIELD : requires
+    FEE_RULE o|--o{ BILLER_SERVICE : applies_to
     CUSTOMER ||--o{ PAYMENT : makes
     AGENT o|--o{ PAYMENT : facilitates
     WALLET ||--o{ PAYMENT : funds
     BILLER_SERVICE ||--o{ PAYMENT : receives
-    PAYMENT ||--o{ BILL_INQUIRY : has
+    CUSTOMER ||--o{ BILL_INQUIRY : requests
+    BILLER_SERVICE ||--o{ BILL_INQUIRY : inquires_about
+    PAYMENT o|--o| BILL_INQUIRY : results_from
+    BILL_INQUIRY ||--o{ BILL_INQUIRY_INPUT : contains
+    INPUT_FIELD ||--o{ BILL_INQUIRY_INPUT : identifies
     PAYMENT ||--o{ PAYMENT_ATTEMPT : attempts
     PAYMENT ||--o{ BILLER_CALLBACK : receives
     PAYMENT ||--o| COMMISSION : generates
@@ -265,9 +281,9 @@ erDiagram
     PAYMENT o|--o{ RECONCILIATION_DIFFERENCE : may_match
     PAYMENT ||--o{ REFUND_REQUEST : may_have
     SUPPORT_EMPLOYEE o|--o{ REFUND_REQUEST : handles
+    REFUND_REQUEST ||--o| LEDGER_ENTRY : generates
     ADMIN o|--o{ AUDIT_LOG : performs
     SUPPORT_EMPLOYEE o|--o{ AUDIT_LOG : performs
-```
 
 ## Database design notes
 
