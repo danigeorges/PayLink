@@ -1,4 +1,21 @@
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: paylink_dev
+      POSTGRES_USER: paylink
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - paylink_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paylink -d paylink_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build: .
     env_file:
@@ -10,8 +27,9 @@ services:
       BILLER_TIMEOUT_SECONDS: ${BILLER_TIMEOUT_SECONDS:-5}
     ports:
       - "8000:8000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test:
@@ -23,3 +41,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+volumes:
+  paylink_postgres_data:
