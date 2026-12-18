@@ -1,0 +1,58 @@
+﻿from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from paylink.core.errors import NotFoundError, ValidationError
+from paylink.core.money import money
+from paylink.modules.fees.models import FeeRule
+from paylink.modules.fees.strategies import FEE_STRATEGIES
+
+
+class FeeService:
+    """Load fee rules and delegate calculations to fee strategies."""
+
+    async def calculate(
+        self,
+        session: AsyncSession,
+        *,
+        fee_rule_id: UUID | None,
+        amount: Decimal,
+    ) -> Decimal:
+        amount = money(amount)
+
+        if amount <= Decimal("0.00"):
+            raise ValidationError("Fee calculation amount must be positive")
+
+        if fee_rule_id is None:
+            return Decimal("0.00")
+
+        rule = await session.get(FeeRule, fee_rule_id)
+
+        if rule is None or not rule.is_active:
+            raise NotFoundError("The service fee rule is missing or inactive")
+
+        calculation_type = rule.calculation_type.strip().lower()
+        strategy = FEE_STRATEGIES.get(calculation_type)
+
+        if strategy is None:
+            raise ValidationError(
+                f"Unsupported fee calculation type: {rule.calculation_type}"
+            )
+
+        value = Decimal(rule.value)
+        minimum = Decimal(rule.min_fee)
+        maximum = Decimal(rule.max_fee)
+
+        if minimum < 0 or maximum < minimum:
+            raise ValidationError("Fee rule has invalid minimum or maximum values")
+
+        fee = strategy.calculate(
+            amount=amount,
+            value=value,
+            minimum=minimum,
+            maximum=maximum,
+        )
+
+        fee = max(minimum, min(fee, maximum))
+        return money(fee)
